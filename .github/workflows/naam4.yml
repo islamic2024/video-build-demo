@@ -1,0 +1,28 @@
+name: Build naam4 episode
+on:
+  workflow_dispatch: {}
+  push:
+    paths:
+      - 'naam4.tar'
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install ffmpeg
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - name: Unpack inputs
+        run: mkdir -p work && tar -xf naam4.tar -C work
+      - name: Render with ffmpeg
+        run: cd work && bash build.sh && ls -la out.mp4 && ffprobe -v error -show_entries format=duration -of csv=p=0 out.mp4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: naam4-ep4
+          path: work/out.mp4
+      - name: Commit result
+        run: |
+          mkdir -p output && cp work/out.mp4 output/naam4_ep4.mp4
+          git config user.name github-actions && git config user.email actions@users.noreply.github.com
+          git add output/naam4_ep4.mp4 && git commit -m 'Add naam4 ep4 render' && git push
